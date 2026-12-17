@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Set ES8388 Default Sink
+Comment=Set the Rockchip ES8388 audio sink as the default output
+Exec=/usr/local/bin/set-es8388-default-sink.sh
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

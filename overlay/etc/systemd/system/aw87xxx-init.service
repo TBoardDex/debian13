@@ -1,0 +1,11 @@
+[Unit]
+Description=Initialize Awinic aw87xxx speaker profile
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aw87xxx-init
+RemainAfterExit=yes
+TimeoutStartSec=40
+
+[Install]
+WantedBy=multi-user.target

@@ -135,6 +135,7 @@ openssh-server
 #parole-dev
 parted
 pavucontrol
+pulseaudio-utils
 #policykit-1
 pkexec
 polkitd
