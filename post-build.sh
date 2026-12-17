@@ -116,4 +116,13 @@ python3 "$SCRIPT_DIR/setup-login.py" "$TARGET_DIR"
 add_build_info $@
 [ -f "$FSTAB" ] && fixup_fstab
 
+# /lib is a usrmerge symlink in the Debian rootfs. Install top-level
+# overlay-firmware files explicitly so image-only rebuilds also receive them.
+if [ -d "$SCRIPT_DIR/overlay-firmware/lib/firmware" ]; then
+    for fw in "$SCRIPT_DIR"/overlay-firmware/lib/firmware/*; do
+        [ -f "$fw" ] || continue
+        install -D -m 0644 "$fw" "$TARGET_DIR/lib/firmware/${fw##*/}"
+    done
+fi
+
 exit 0

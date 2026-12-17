@@ -50,7 +50,25 @@ sudo mkdir -p $TARGET_ROOTFS_DIR/packages
 sudo cp -rpf packages/$ARCH/* $TARGET_ROOTFS_DIR/packages
 
 # overlay folder
-sudo cp -rpf overlay/* $TARGET_ROOTFS_DIR/
+# Debian 13 is usr-merged: /lib, /bin, /sbin ... are symlinks into /usr.
+# cp -r refuses to merge a real overlay/<dir> into such a symlink
+# ("cannot overwrite non-directory ... with directory"), so fold those
+# entries into $TARGET_ROOTFS_DIR/usr/<dir> instead.
+for overlay_dir in overlay/*; do
+	name=${overlay_dir##*/}
+	case "$name" in
+		bin|sbin|lib|lib32|lib64|libx32)
+			if [ -L "$TARGET_ROOTFS_DIR/$name" ] || \
+			   [ ! -d "$TARGET_ROOTFS_DIR/$name" ]; then
+				sudo mkdir -p "$TARGET_ROOTFS_DIR/usr/$name"
+				sudo cp -rpf "$overlay_dir/." \
+					"$TARGET_ROOTFS_DIR/usr/$name/"
+				continue
+			fi
+			;;
+	esac
+	sudo cp -rpf "$overlay_dir" "$TARGET_ROOTFS_DIR/"
+done
 
 # overlay-firmware folder
 for firmware_dir in overlay-firmware/*; do
