@@ -1,0 +1,12 @@
+[Unit]
+Description=Wake up VOP display on touch events
+After=systemd-udev-trigger.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /usr/libexec/touch-wakeup/touch-wakeup.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

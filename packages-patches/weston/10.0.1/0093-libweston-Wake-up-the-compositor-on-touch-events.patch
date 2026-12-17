@@ -1,0 +1,36 @@
+From 7f544f09dbd035d2195c8a4aa7102be262c4fb34 Mon Sep 17 00:00:00 2001
+From: BSP <bsp@localhost>
+Date: Tue, 1 Dec 2026 12:01:18 +0800
+Subject: [PATCH] libweston: Wake up the compositor on touch events
+
+Weston only calls weston_compositor_wake() from pointer, keyboard and tablet notify paths; touch events go through notify_touch() and never wake the compositor, so a touch cannot restore DPMS after compositor:state:sleep while a mouse can. Wake on TOUCH_DOWN/TOUCH_MOTION at the libinput dispatch layer and force a repaint so the delayed DPMS ON takes effect.
+---
+ libweston/libinput-device.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/libweston/libinput-device.c b/libweston/libinput-device.c
+index 7839bc3..e242b02 100644
+--- a/libweston/libinput-device.c
++++ b/libweston/libinput-device.c
+@@ -527,6 +527,19 @@ evdev_device_process_event(struct libinput_event *event)
+ 	if (!device)
+ 		return 0;
+ 
++	/* HACK: Upstream notify_touch() does not call weston_compositor_wake(),
++	 * so touch events cannot turn the screen back on while DPMS is off.
++	 * Do it here before dispatch, which also covers devices without a
++	 * valid output binding (handle_touch_with_coords() returns early).
++	 */
++	if (device->seat->compositor->state == WESTON_COMPOSITOR_SLEEPING &&
++	    (libinput_event_get_type(event) == LIBINPUT_EVENT_TOUCH_DOWN ||
++	     libinput_event_get_type(event) == LIBINPUT_EVENT_TOUCH_MOTION)) {
++		weston_log("Wake up by touch event\n");
++		weston_compositor_wake(device->seat->compositor);
++		weston_compositor_damage_all(device->seat->compositor);
++	}
++
+ 	switch (libinput_event_get_type(event)) {
+ 	case LIBINPUT_EVENT_KEYBOARD_KEY:
+ 		handle_keyboard_key(libinput_device,
+-- 
+2.25.1

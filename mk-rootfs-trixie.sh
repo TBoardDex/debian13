@@ -247,6 +247,17 @@ echo -e "[36m  -> Masking slow boot services ...[0m"
 systemctl mask systemd-networkd-wait-online.service
 systemctl mask NetworkManager-wait-online.service
 rm -f /lib/systemd/system/wpa_supplicant@.service
+
+# Touch -> DPMS_ON wakeup: works with GNOME/Wayland, Xorg and Weston, and
+# does not depend on a patched weston package.  It only restores the display;
+# the lock screen is left alone, matching USB/power-key wakeups.  Create the
+# WantedBy link directly: this is exactly what "systemctl enable" does, but is
+# reliable inside the chroot where systemd is not running.
+if [ -e /usr/lib/systemd/system/touch-wakeup.service ]; then
+	mkdir -p /etc/systemd/system/multi-user.target.wants
+	ln -sf /usr/lib/systemd/system/touch-wakeup.service \
+		/etc/systemd/system/multi-user.target.wants/touch-wakeup.service
+fi
 echo -e "[32m    [OK] Boot-wait services masked[0m"
 
 # ============================================================
